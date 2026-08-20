@@ -1,17 +1,24 @@
 import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '@/src/theme/theme';
-import { PAYMENT_OPTIONS, type PaymentMethod } from '@/src/types/checkout.types';
+import { PAYMENT_OPTIONS, type PaymentMethod,type ordertype } from '@/src/types/checkout.types';
 import { FieldLabel } from './FieldLabel';
 
-type Props = Readonly<{ value: PaymentMethod; onChange: (method: PaymentMethod) => void }>;
+type Props = Readonly<{ value: PaymentMethod; onChange: (method: PaymentMethod) => void; orderType:ordertype }>;
 
-export function PaymentMethodSelector({ value, onChange }: Props) {
+export function PaymentMethodSelector({ value, onChange, orderType }: Props) {
+  // En delivery el pago en efectivo ("Al recoger") no aplica: solo se paga por QR.
+  const options =
+    orderType === 'DELIVERY'
+      ? PAYMENT_OPTIONS.filter(({ method }) => method === 'QR')
+      : PAYMENT_OPTIONS;
+
   return (
     <View className="gap-2">
-      <FieldLabel>Método de pago</FieldLabel>
+      <FieldLabel>Método de pagos</FieldLabel>
       <View className="flex-row gap-3">
-        {PAYMENT_OPTIONS.map(({ method, label, icon }) => (
+        {options.map(({ method, label, icon }) => (
+          
           <TouchableOpacity
             key={method}
             onPress={() => onChange(method)}

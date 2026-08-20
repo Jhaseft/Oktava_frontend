@@ -45,7 +45,7 @@ export default function CheckoutScreen() {
           />
         )}
 
-        <PaymentMethodSelector value={c.paymentMethod} onChange={c.setPaymentMethod} />
+        <PaymentMethodSelector value={c.paymentMethod} onChange={c.setPaymentMethod} orderType={c.orderType} />
 
         <CheckoutNotes value={c.notes} onChange={c.setNotes} />
 

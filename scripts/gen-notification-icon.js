@@ -39,7 +39,6 @@ const SIZE = 96; // tamaño recomendado por Expo para el ícono de notificación
   canvas.resize(SIZE, SIZE, Jimp.RESIZE_BICUBIC);
 
   await canvas.writeAsync(OUT);
-  console.log('OK ->', OUT, `(${SIZE}x${SIZE} RGBA)`);
 })().catch((e) => {
   console.error(e);
   process.exit(1);

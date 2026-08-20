@@ -43,5 +43,13 @@ module.exports = ({ config }) => ({
           'Usamos tu ubicación para encontrar la dirección de entrega.',
       },
     ],
+    [
+      'expo-media-library',
+      {
+        photosPermission: 'Permite que Oktava guarde el código QR de pago en tus fotos.',
+        savePhotosPermission: 'Permite que Oktava guarde el código QR de pago en tus fotos.',
+        isAccessMediaLocationEnabled: false,
+      },
+    ],
   ],
 });

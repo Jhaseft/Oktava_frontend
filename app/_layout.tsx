@@ -27,16 +27,6 @@ function AppInit() {
   const { expoPushToken } = useNotifications();
   const { token } = useAuth();
 
-  // TEMPORAL (solo para pruebas): imprime el push token para copiarlo.
-  useEffect(() => {
-    if (expoPushToken) console.log('📱 Expo Push Token:', expoPushToken);
-  }, [expoPushToken]);
-
-  // TEMPORAL (solo para pruebas): imprime el JWT para copiarlo.
-  useEffect(() => {
-    if (token) console.log('🔑 JWT:', token);
-  }, [token]);
-
   // Envía el push token al backend solo cuando hay sesión iniciada
   // (el endpoint /notifications/token requiere JWT).
   useEffect(() => {
@@ -55,10 +45,10 @@ export default function Layout() {
   // Tipografía Lemon Milk. Si el .ttf/.otf aún no está en assets/fonts, la app
   // sigue funcionando con la fuente del sistema (no bloquea el arranque).
   useFonts({
-    LemonMilk: require("../assets/fonts/LEMONMILK-Regular.otf"),
-    "LemonMilk-Medium": require("../assets/fonts/LEMONMILK-Medium.otf"),
-    "LemonMilk-Bold": require("../assets/fonts/LEMONMILK-Bold.otf"),
-    "LemonMilk-Light": require("../assets/fonts/LEMONMILK-Light.otf"),
+    LemonMilk: require("../assets/fonts/lemon-milk-pro-ftr-regular.otf"),
+    "LemonMilk-Medium": require("../assets/fonts/lemon-milk-pro-ftr-medium.otf"),
+    "LemonMilk-Bold": require("../assets/fonts/lemon-milk-pro-ftr-bold.otf"),
+    "LemonMilk-Light": require("../assets/fonts/lemon-milk-pro-ftr-ultralight.otf"),
   });
 
   return (

@@ -54,7 +54,7 @@ export function CheckoutSummary({
           </Row>
         )}
 
-        <Row label="Método de pago">
+        <Row label="Método de pagos">
           <Text className="text-brand-black text-sm font-lemon-medium">{paymentMethodLabel(paymentMethod)}</Text>
         </Row>
 

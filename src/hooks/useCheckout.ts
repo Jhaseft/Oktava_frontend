@@ -8,6 +8,8 @@ import { consumePendingAddressSelect } from '@/src/lib/pendingAddressSelect';
 import { haversineKm, calcDeliveryFee, STORE_LAT, STORE_LNG, MAX_DELIVERY_KM } from '@/src/lib/maps';
 import { orderService } from '@/src/services/order.service';
 import { addressService } from '@/src/services/address.service';
+import { paymentService } from '@/src/services/payment.service';
+import { setPendingQrPayment } from '@/src/lib/pendingQrPayment';
 import type { OrderType, CreateOrderItemOption } from '@/src/types/order.types';
 import type { CartItem } from '@/src/types/cart.types';
 import type { Address } from '@/src/types/address.types';
@@ -55,6 +57,11 @@ export function useCheckout() {
   useEffect(() => {
     if (orderType === 'DELIVERY') loadAddresses();
   }, [orderType, loadAddresses]);
+
+  // En delivery no se admite pago en efectivo: si estaba seleccionado, pasar a QR.
+  useEffect(() => {
+    if (orderType === 'DELIVERY' && paymentMethod === 'CASH') setPaymentMethod('QR');
+  }, [orderType, paymentMethod]);
 
   useFocusEffect(
     useCallback(() => {
@@ -107,11 +114,18 @@ export function useCheckout() {
     if (!canPlace) return;
     setPlacing(true);
     try {
-      const order = await orderService.createOrder(buildPayload());
-      clearCart();
       if (paymentMethod === 'QR') {
-        router.navigate({ pathname: '/(cliente)/qr-payment', params: { orderId: order.id, total: grandTotal.toFixed(2) } });
+        // El backend crea la orden en PENDING_PAYMENT y genera el QR de Baneco.
+        const qr = await paymentService.createBanecoQr(buildPayload());
+        setPendingQrPayment(qr);
+        clearCart();
+        router.navigate({
+          pathname: '/(cliente)/qr-payment',
+          params: { qrId: qr.qrId, orderNumber: qr.orderNumber, amount: String(qr.amount) },
+        });
       } else {
+        await orderService.createOrder(buildPayload());
+        clearCart();
         goToOrdersAfterCheckout();
       }
     } catch (e: any) {

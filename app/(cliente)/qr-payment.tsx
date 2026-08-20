@@ -1,195 +1,133 @@
-import { useCallback, useEffect, useState } from 'react';
-import { View, Text, Pressable, ScrollView } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useAndroidBackHandler } from '@/src/hooks/useAndroidBackHandler';
-import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Rect } from 'react-native-svg';
+import { useCallback } from 'react';
+import { View, Text, Pressable, ScrollView, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-
-// ─── QR simulado (21×21, patrón fijo) ────────────────────────────────────────
-
-const QR_SIZE = 21;
-const MODULE_PX = 13;
-
-function buildQRPattern(): boolean[][] {
-  const g: boolean[][] = Array.from({ length: QR_SIZE }, () =>
-    new Array(QR_SIZE).fill(false),
-  );
-
-  const finder = (row: number, col: number) => {
-    for (let r = 0; r < 7; r++) {
-      for (let c = 0; c < 7; c++) {
-        const border  = r === 0 || r === 6 || c === 0 || c === 6;
-        const center  = r >= 2 && r <= 4 && c >= 2 && c <= 4;
-        g[row + r][col + c] = border || center;
-      }
-    }
-  };
-
-  finder(0, 0);
-  finder(0, 14);
-  finder(14, 0);
-
-  for (let i = 8; i <= 12; i++) {
-    g[6][i] = i % 2 === 0;
-    g[i][6] = i % 2 === 0;
-  }
-
-  g[13][8] = true;
-
-  for (let r = 0; r < QR_SIZE; r++) {
-    for (let c = 0; c < QR_SIZE; c++) {
-      if (r <= 7 && c <= 7)  continue;
-      if (r <= 7 && c >= 13) continue;
-      if (r >= 13 && c <= 7) continue;
-      if (r === 6 || c === 6) continue;
-      g[r][c] = ((r * 13 + c * 7 + r * c * 3 + r ^ c) % 11) < 5;
-    }
-  }
-
-  return g;
-}
-
-const QR_PATTERN = buildQRPattern();
-const QR_PX = QR_SIZE * MODULE_PX;
-
-function QRCode() {
-  return (
-    <View className="bg-white p-4 rounded-xl">
-      <Svg width={QR_PX} height={QR_PX}>
-        <Rect x={0} y={0} width={QR_PX} height={QR_PX} fill="white" />
-        {QR_PATTERN.map((row, r) =>
-          row.map((filled, c) =>
-            filled ? (
-              <Rect
-                key={`${r}-${c}`}
-                x={c * MODULE_PX}
-                y={r * MODULE_PX}
-                width={MODULE_PX}
-                height={MODULE_PX}
-                fill="black"
-              />
-            ) : null,
-          ),
-        )}
-      </Svg>
-    </View>
-  );
-}
-
-// ─── Pantalla ─────────────────────────────────────────────────────────────────
-
-const EXPIRE_SECONDS = 5 * 60;
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAndroidBackHandler } from '@/src/hooks/useAndroidBackHandler';
+import { useQrPayment } from '@/src/hooks/useQrPayment';
+import { QrCodeImage } from '@/src/components/qr-payment/QrCodeImage';
+import { QrPaidView, QrExpiredView } from '@/src/components/qr-payment/QrResultView';
 
 export default function QRPaymentScreen() {
-  const { orderId, total } = useLocalSearchParams<{ orderId: string; total: string }>();
-  const [secondsLeft, setSecondsLeft] = useState(EXPIRE_SECONDS);
-  const [simulated, setSimulated] = useState(false);
+  const insets = useSafeAreaInsets();
+  const { qrImage, orderNumber, amountLabel, status, countdown, verifying, pendingNotice, verifyPayment, downloading, downloadQr, goToOrders, cancel } = useQrPayment();
 
-  useEffect(() => {
-    if (secondsLeft <= 0 || simulated) return;
-    const id = setInterval(() => setSecondsLeft((s) => s - 1), 1000);
-    return () => clearInterval(id);
-  }, [secondsLeft, simulated]);
+  // Salir con el QR pendiente = anularlo (para que el pedido no quede colgado).
+  // Si ya está pagado, solo navegamos. `cancel` ya navega a Pedidos al terminar.
+  const handleLeave = useCallback(() => {
+    if (status === 'PENDING') void cancel();
+    else goToOrders();
+  }, [status, cancel, goToOrders]);
 
-  const minutes = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
-  const seconds = String(secondsLeft % 60).padStart(2, '0');
-  const expired  = secondsLeft <= 0;
-
-  const goToOrders = () => {
-    router.navigate({ pathname: '/(cliente)/orders', params: { from: 'checkout' } });
-  };
-
-  // El pedido ya fue creado: el botón físico "atrás" no debe volver al checkout vacío.
+  // El pedido ya fue creado (PENDING_PAYMENT): el botón físico "atrás" no debe
+  // volver al checkout vacío, sino anular y volver a la lista de pedidos.
   useAndroidBackHandler(
     useCallback(() => {
-      goToOrders();
+      handleLeave();
       return true;
-    }, []),
+    }, [handleLeave]),
   );
 
-  const handleSimulatePaid = () => {
-    setSimulated(true);
-    goToOrders();
-  };
-
   return (
-    <LinearGradient colors={['#0a0a0a', '#000000']} className="flex-1">
+    <View className="flex-1 bg-white" style={{ paddingTop: insets.top }}>
+      <View className="flex-row items-center justify-between px-4 py-3 border-b border-brand-border">
+        <Pressable
+          onPress={handleLeave}
+          className="w-10 h-10 rounded-xl bg-brand-surface items-center justify-center"
+        >
+          <Ionicons name="arrow-back" size={20} color="#141414" />
+        </Pressable>
+        <Text className="text-brand-black text-[17px] font-lemon-bold uppercase">Pago por QR</Text>
+        <View className="w-10" />
+      </View>
+
       <ScrollView
-        contentContainerStyle={{ flexGrow: 1, alignItems: 'center', paddingHorizontal: 24, paddingTop: 60, paddingBottom: 40 }}
+        contentContainerStyle={{ flexGrow: 1, alignItems: 'center', paddingHorizontal: 24, paddingTop: 32, paddingBottom: 40 }}
         showsVerticalScrollIndicator={false}
       >
-        {/* Badge simulación */}
-        <View className="bg-[rgba(234,179,8,0.15)] border border-[rgba(234,179,8,0.4)] rounded-full px-3 py-1 mb-6">
-          <Text
-            className="text-yellow-300 text-[11px] font-bold"
-            style={{ letterSpacing: 1 }}
-          >
-            SIMULACIÓN — SIN API BANCARIA
-          </Text>
-        </View>
-
-        {/* Título */}
-        <Text className="text-white text-2xl font-extrabold mb-1">
-          Pago por QR
-        </Text>
-        <Text className="text-zinc-500 text-[13px] mb-2">
-          Pedido #{orderId?.slice(-8).toUpperCase()}
-        </Text>
-
-        {/* Monto */}
-        <Text className="text-red-500 text-4xl font-black mb-7">
-          Bs. {total}
-        </Text>
-
-        {/* QR */}
-        {expired ? (
-          <View
-            className="bg-[#1c1c1e] rounded-xl items-center justify-center gap-2.5"
-            style={{ width: QR_PX + 32, height: QR_PX + 32 }}
-          >
-            <Ionicons name="time-outline" size={40} color="#ef4444" />
-            <Text className="text-red-500 font-bold text-sm">QR expirado</Text>
+        {status === 'PAID' ? (
+          <View className="flex-1 justify-center">
+            <QrPaidView onContinue={goToOrders} />
+          </View>
+        ) : status === 'ERROR' ? (
+          <View className="flex-1 justify-center">
+            <QrExpiredView
+              title="Sin datos de pago"
+              message="No pudimos cargar el QR. Revisa tus pedidos o intenta el pago nuevamente."
+              onContinue={goToOrders}
+            />
+          </View>
+        ) : status === 'EXPIRED' || status === 'CANCELED' ? (
+          <View className="flex-1 justify-center">
+            <QrExpiredView
+              title={status === 'CANCELED' ? 'QR anulado' : 'QR expirado'}
+              message="El código ya no es válido. Tu pedido quedó sin pagar; puedes volver a intentarlo desde el carrito."
+              onContinue={goToOrders}
+            />
           </View>
         ) : (
-          <QRCode />
-        )}
+          <>
+            {orderNumber ? (
+              <Text className="text-brand-muted text-[13px] font-lemon mb-1">Pedido {orderNumber}</Text>
+            ) : null}
 
-        {/* Countdown */}
-        <View className="flex-row items-center gap-1.5 mt-4 mb-7">
-          <Ionicons name="time-outline" size={14} color={expired ? '#ef4444' : '#71717a'} />
-          <Text className={`text-[13px] ${expired ? 'text-red-500' : 'text-zinc-500'}`}>
-            {expired ? 'El código expiró' : `Expira en ${minutes}:${seconds}`}
-          </Text>
-        </View>
+            <Text className="text-brand-red text-4xl font-lemon-bold mb-6">{amountLabel}</Text>
 
-        {/* Instrucción */}
-        {!expired && (
-          <Text className="text-zinc-600 text-xs text-center mb-8 leading-[18px]">
-            Escanea este código con tu aplicación bancaria{'\n'}para completar el pago
-          </Text>
-        )}
+            <QrCodeImage qrImage={qrImage} />
 
-        {/* Botón simular pago */}
-        {!expired && (
-          <Pressable
-            onPress={handleSimulatePaid}
-            className="w-full h-[50px] rounded-xl bg-green-600 active:bg-green-700 items-center justify-center flex-row gap-2 mb-3"
-          >
-            <Ionicons name="checkmark-circle-outline" size={20} color="#fff" />
-            <Text className="text-white font-bold text-[15px]">
-              Simular pago completado
+            <Pressable
+              onPress={downloadQr}
+              disabled={downloading || !qrImage}
+              className={`flex-row items-center gap-2 border border-brand-border bg-white px-5 py-2.5 rounded-xl mt-4 ${downloading || !qrImage ? 'opacity-60' : 'active:opacity-80'}`}
+            >
+              {downloading ? (
+                <ActivityIndicator size="small" color="#141414" />
+              ) : (
+                <Ionicons name="download-outline" size={18} color="#141414" />
+              )}
+              <Text className="text-brand-black text-[14px] font-lemon-bold uppercase">
+                {downloading ? 'Guardando…' : 'Descargar QR'}
+              </Text>
+            </Pressable>
+
+            <View className="flex-row items-center gap-1.5 mt-4 mb-5">
+              <Ionicons name="time-outline" size={14} color="#6b6b6b" />
+              <Text className="text-brand-muted text-[13px] font-lemon">Expira en {countdown}</Text>
+            </View>
+
+            <Text className="text-brand-muted text-xs font-lemon text-center mb-6 leading-[18px]">
+              Escanea este código con tu app bancaria y, una vez pagado,{'\n'}pulsa "Confirmar pago".
             </Text>
-          </Pressable>
-        )}
 
-        {/* Volver a pedidos */}
-        <Pressable onPress={goToOrders}>
-          <Text className="text-zinc-500 text-[13px] underline">
-            Ver mis pedidos
-          </Text>
-        </Pressable>
+            {pendingNotice ? (
+              <View className="flex-row items-center gap-2 bg-brand-surface border border-brand-border px-4 py-2.5 rounded-xl mb-4">
+                <Ionicons name="information-circle-outline" size={16} color="#c1121f" />
+                <Text className="text-brand-black text-[12px] font-lemon flex-1">
+                  Aún no registramos tu pago. Si ya pagaste, espera unos segundos e intenta de nuevo.
+                </Text>
+              </View>
+            ) : null}
+
+            <Pressable
+              onPress={verifyPayment}
+              disabled={verifying}
+              className={`w-full h-[52px] rounded-xl bg-brand-red items-center justify-center flex-row gap-2 mb-3 ${verifying ? 'opacity-70' : 'active:opacity-90'}`}
+            >
+              {verifying ? (
+                <ActivityIndicator size="small" color="#ffffff" />
+              ) : (
+                <Ionicons name="checkmark-circle-outline" size={20} color="#ffffff" />
+              )}
+              <Text className="text-white text-[15px] font-lemon-bold uppercase">
+                {verifying ? 'Verificando…' : 'Confirmar pago'}
+              </Text>
+            </Pressable>
+
+            <Pressable onPress={cancel}>
+              <Text className="text-brand-muted text-[13px] font-lemon underline">Cancelar y volver a pedidos</Text>
+            </Pressable>
+          </>
+        )}
       </ScrollView>
-    </LinearGradient>
+    </View>
   );
 }
