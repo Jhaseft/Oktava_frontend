@@ -124,16 +124,44 @@ export function useQrPayment() {
     }
   }, [qrImage, downloading]);
 
-  const cancel = useCallback(async () => {
-    if (qrId) {
-      try {
-        await paymentService.cancelBanecoQr(qrId);
-      } catch {
-        // Si falla la anulación, igual salimos: el QR vencerá solo.
-      }
+  // Anula el QR en el banco. Es "paid-safe": el backend, si el banco reporta que
+  // ya se pagó, acredita en vez de cancelar y responde { paid: true }.
+  const cancelAtBank = useCallback(async (): Promise<boolean> => {
+    if (!qrId) return false;
+    try {
+      const res = await paymentService.cancelBanecoQr(qrId);
+      return !!res?.paid;
+    } catch {
+      // Si falla la anulación, igual seguimos: el QR es de un solo uso y vence.
+      return false;
     }
+  }, [qrId]);
+
+  // Cancelar explícito (solo botón "Cancelar pedido"): anula y vuelve a Pedidos.
+  const cancel = useCallback(async () => {
+    await cancelAtBank();
     goToOrders();
-  }, [qrId, goToOrders]);
+  }, [cancelAtBank, goToOrders]);
+
+  // El usuario puede salir a pagar en su banco y volver. Al regresar la app al
+  // primer plano, verificamos automáticamente: si ya pagó mientras estaba afuera,
+  // se confirma sin que tenga que pulsar nada.
+  useEffect(() => {
+    if (status !== 'PENDING' || !qrId) return;
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s !== 'active') return;
+      void (async () => {
+        try {
+          const res = await paymentService.getBanecoQrStatus(qrId);
+          if (res.status === 'PAID') setStatus('PAID');
+          else if (res.status === 'CANCELED') setStatus('CANCELED');
+        } catch {
+          // Silencioso: puede confirmar manualmente con el botón.
+        }
+      })();
+    });
+    return () => sub.remove();
+  }, [status, qrId]);
 
   const minutes = String(Math.floor(Math.max(secondsLeft, 0) / 60)).padStart(2, '0');
   const seconds = String(Math.max(secondsLeft, 0) % 60).padStart(2, '0');

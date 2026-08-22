@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { orderService } from '@/src/services/order.service';
+import { paymentService } from '@/src/services/payment.service';
 import type { Order } from '@/src/types/order.types';
 
 const POLL_INTERVAL_MS = 8000;
@@ -41,7 +42,13 @@ export function useOrders() {
   }, []);
 
   useEffect(() => {
-    fetchOrders().finally(() => setLoading(false));
+    // Reconciliación bajo demanda: al abrir Pedidos, el backend revisa contra el
+    // banco los pagos QR pendientes del usuario (rescata pagos hechos con la app
+    // cerrada) y luego traemos la lista ya actualizada. Reemplaza al cron global.
+    paymentService
+      .reconcileBaneco()
+      .catch(() => undefined)
+      .finally(() => fetchOrders().finally(() => setLoading(false)));
     timerRef.current = setInterval(fetchOrders, POLL_INTERVAL_MS);
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);

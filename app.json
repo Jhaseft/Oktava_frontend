@@ -3,15 +3,15 @@
     "name": "OKtava",
     "slug": "oktava",
     "scheme": "oktava",
-    "version": "16.0.0",
+    "version": "18.0.0",
     "orientation": "portrait",
-    "icon": "./assets/logoOFICIALAAP.png",
+    "icon": "./assets/LOGOPRO.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "splash": {
       "image": "./assets/logoOFICIALAAP.png",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#000000"
     },
     "ios": {
       "bundleIdentifier": "com.oktava.app",
@@ -24,14 +24,14 @@
       "splash": {
         "image": "./assets/logoOFICIALAAP.png",
         "resizeMode": "contain",
-        "backgroundColor": "#ffffff"
+        "backgroundColor": "#000000"
       }
     },
     "android": {
       "package": "com.oktava.app",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/logoOFICIALAAP.png",
-        "backgroundColor": "#ffffff"
+        "foregroundImage": "./assets/LOGOPRO.png",
+        "backgroundColor": "#000000"
       },
       "edgeToEdgeEnabled": true,
       "googleServicesFile": "./google-services.json"

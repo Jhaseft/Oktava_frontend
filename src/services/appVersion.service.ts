@@ -9,7 +9,7 @@ import { isVersionLower } from '@/src/lib/version';
  * - iOS: reemplazar IOS_APP_ID con el ID numérico de App Store cuando exista.
  */
 const ANDROID_PACKAGE = 'com.oktava.app';
-const IOS_APP_ID = '0000000000'; // TODO: poner el App Store ID real
+const IOS_APP_ID = '6797953764';
 
 export const STORE_URLS = {
   // market:// abre la app de Play Store directamente; el https es fallback web.

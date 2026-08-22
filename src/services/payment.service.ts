@@ -98,4 +98,12 @@ export const paymentService = {
   /** Anula un QR pendiente. */
   cancelBanecoQr: (qrId: string): Promise<{ ok: boolean; paid?: boolean }> =>
     api.delete<{ ok: boolean; paid?: boolean }>(`/payments/baneco/qr/${qrId}`),
+
+  /**
+   * Reconciliación bajo demanda: pide al backend que revise los pagos QR
+   * pendientes del usuario contra el banco. Se llama al abrir "Mis pedidos"
+   * para rescatar pagos hechos cuando la app estaba cerrada.
+   */
+  reconcileBaneco: (): Promise<{ confirmed: number; cancelled: number }> =>
+    api.post<{ confirmed: number; cancelled: number }>('/payments/baneco/reconcile', {}),
 };

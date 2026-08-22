@@ -11,15 +11,13 @@ export default function QRPaymentScreen() {
   const insets = useSafeAreaInsets();
   const { qrImage, orderNumber, amountLabel, status, countdown, verifying, pendingNotice, verifyPayment, downloading, downloadQr, goToOrders, cancel } = useQrPayment();
 
-  // Salir con el QR pendiente = anularlo (para que el pedido no quede colgado).
-  // Si ya está pagado, solo navegamos. `cancel` ya navega a Pedidos al terminar.
-  const handleLeave = useCallback(() => {
-    if (status === 'PENDING') void cancel();
-    else goToOrders();
-  }, [status, cancel, goToOrders]);
+  // Atrás NO cancela: el usuario puede salir a pagar y volver. Solo se sale a la
+  // lista de pedidos; el pago se confirma con "Confirmar pago" (o solo, vía el
+  // webhook/reconciliación del backend si cerró la app tras pagar).
+  const handleLeave = goToOrders;
 
-  // El pedido ya fue creado (PENDING_PAYMENT): el botón físico "atrás" no debe
-  // volver al checkout vacío, sino anular y volver a la lista de pedidos.
+  // El pedido ya fue creado: el botón físico "atrás" no debe volver al checkout
+  // vacío, sino a la lista de pedidos.
   useAndroidBackHandler(
     useCallback(() => {
       handleLeave();
@@ -30,12 +28,6 @@ export default function QRPaymentScreen() {
   return (
     <View className="flex-1 bg-white" style={{ paddingTop: insets.top }}>
       <View className="flex-row items-center justify-between px-4 py-3 border-b border-brand-border">
-        <Pressable
-          onPress={handleLeave}
-          className="w-10 h-10 rounded-xl bg-brand-surface items-center justify-center"
-        >
-          <Ionicons name="arrow-back" size={20} color="#141414" />
-        </Pressable>
         <Text className="text-brand-black text-[17px] font-lemon-bold uppercase">Pago por QR</Text>
         <View className="w-10" />
       </View>
@@ -70,7 +62,7 @@ export default function QRPaymentScreen() {
               <Text className="text-brand-muted text-[13px] font-lemon mb-1">Pedido {orderNumber}</Text>
             ) : null}
 
-            <Text className="text-brand-red text-4xl font-lemon-bold mb-6">{amountLabel}</Text>
+            <Text className="text-brand-red text-4xl font-lemon-bold mb-4">{amountLabel}</Text>
 
             <QrCodeImage qrImage={qrImage} />
 

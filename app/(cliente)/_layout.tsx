@@ -88,7 +88,11 @@ function SideItem({
       </View>
 
       <Text
-        className={`text-[12px] font-lemon-bold uppercase ${
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        allowFontScaling={false}
+        style={{ includeFontPadding: false, letterSpacing: 0.2 }}
+        className={`text-[11px] font-lemon-bold uppercase ${
           active ? "text-brand-red" : "text-brand-black"
         }`}
       >
@@ -107,7 +111,13 @@ function CenterLabel({ active }: { active: boolean }) {
   return (
     <View className="flex-1 items-center justify-center gap-1 py-1">
       <View className="h-[22px]" />
-      <Text className={`text-[12px] font-lemon-bold uppercase ${active ? 'text-brand-red' : 'text-brand-black'}`}>
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        allowFontScaling={false}
+        style={{ includeFontPadding: false, letterSpacing: 0.2 }}
+        className={`text-[11px] font-lemon-bold uppercase ${active ? 'text-brand-red' : 'text-brand-black'}`}
+      >
         Menú
       </Text>
     </View>
