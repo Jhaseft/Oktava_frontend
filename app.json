@@ -58,7 +58,16 @@
           "iosUrlScheme": "com.googleusercontent.apps.269848220574-lsoamkckpg0tleiu8o3u469sgr3bpt04"
         }
       ],
-      "./plugins/withModularHeaders"
+      [
+        "expo-media-library",
+        {
+          "savePhotosPermission": "Oktava guarda el código QR de pago en tu galería.",
+          "photosPermission": "Oktava necesita acceso a tus fotos para guardar el código QR de pago.",
+          "isAccessMediaLocationEnabled": false
+        }
+      ],
+      "./plugins/withModularHeaders",
+      "./plugins/blockMediaPermissions"
     ],
     "extra": {
       "router": {},
