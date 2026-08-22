@@ -3,7 +3,7 @@
     "name": "OKtava",
     "slug": "oktava",
     "scheme": "oktava",
-    "version": "18.0.0",
+    "version": "19.0.0",
     "orientation": "portrait",
     "icon": "./assets/LOGOPRO.png",
     "userInterfaceStyle": "light",
