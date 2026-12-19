@@ -11,6 +11,7 @@ import { AuthProvider, useAuth } from "@/src/context/AuthContext";
 import { CartProvider } from "@/src/context/CartContext";
 import { OrderProvider } from "@/src/context/OrderContext";
 import { StoreStatusProvider } from "@/src/context/StoreStatusContext";
+import { DeliveryZonesProvider } from "@/src/context/DeliveryZonesContext";
 import { useNotifications } from "@/src/hooks/useNotifications";
 import { registerPushToken } from "@/src/services/notifications.service";
 import { UpdateGate } from "@/src/components/ui/UpdateGate";
@@ -57,6 +58,7 @@ export default function Layout() {
       <OrderProvider>
       <CartProvider>
         <StoreStatusProvider>
+        <DeliveryZonesProvider>
           <View
             className="flex-1"
             style={{ backgroundColor: colors.bg, paddingBottom: insets.bottom }}
@@ -68,6 +70,7 @@ export default function Layout() {
               </ThemeProvider>
             </UpdateGate>
           </View>
+        </DeliveryZonesProvider>
         </StoreStatusProvider>
       </CartProvider>
       </OrderProvider>

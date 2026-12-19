@@ -7,7 +7,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { setPendingAddressSelect } from '@/src/lib/pendingAddressSelect';
 import { addressService } from '@/src/services/address.service';
 import { reverseGeocode } from '@/src/services/geocoding.service';
-import { STORE_LAT, STORE_LNG, MAX_DELIVERY_KM, haversineKm } from '@/src/lib/maps';
+import { STORE_LAT, STORE_LNG, haversineKm } from '@/src/lib/maps';
+import { useDeliveryZones } from '@/src/context/DeliveryZonesContext';
 import type { Address } from '@/src/types/address.types';
 
 export type Coords = { latitude: number; longitude: number };
@@ -25,6 +26,7 @@ function errorMessage(e: any, fallback: string): string {
 /** Toda la lógica/estado de la pantalla de direcciones (lista → mapa → formulario). */
 export function useAddressManager() {
   const { from } = useLocalSearchParams<{ from?: string }>();
+  const { maxDeliveryKm } = useDeliveryZones();
   const mapRef = useRef<MapView>(null);
   const geocodeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -43,7 +45,7 @@ export function useAddressManager() {
   const [reference, setReference] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const outOfRange = haversineKm(center.latitude, center.longitude, STORE_LAT, STORE_LNG) > MAX_DELIVERY_KM;
+  const outOfRange = haversineKm(center.latitude, center.longitude, STORE_LAT, STORE_LNG) > maxDeliveryKm;
 
   useEffect(() => {
     addressService

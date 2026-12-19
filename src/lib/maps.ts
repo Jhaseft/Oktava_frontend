@@ -14,7 +14,13 @@ export function mapsSearchUrl(query: string): string {
 
 export const STORE_LAT = -17.3924456;
 export const STORE_LNG = -66.0693175;
-export const MAX_DELIVERY_KM = 14;
+
+// Fallback del radio máximo mientras no cargan las zonas del backend (o si falla
+// la red). El valor real lo define la zona más lejana configurada en el web admin
+// y llega por DeliveryZonesContext. El backend es la fuente de verdad del cobro.
+export const MAX_DELIVERY_KM = 21;
+
+export type DeliveryZone = { id?: number; maxKm: number; cost: number };
 
 export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const R = 6371;
@@ -28,9 +34,9 @@ export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: numb
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-export function calcDeliveryFee(km: number): number {
-  // Base 10 Bs hasta 2 km; +1 Bs por cada 0.5 km adicionales.
-  // Ej: 2 km → 10, 2.5 km → 11, 3 km → 12, y así.
-  const extra = Math.max(0, km - 2);
-  return Math.round(10 + extra * 2);
+// Costo del delivery según la tabla de zonas del backend (misma fuente que cobra
+// el servidor): el costo del primer rango cuyo `maxKm >=` la distancia.
+export function feeFromZones(km: number, zones: DeliveryZone[]): number {
+  const zone = zones.find((z) => km <= z.maxKm);
+  return zone ? zone.cost : 0;
 }

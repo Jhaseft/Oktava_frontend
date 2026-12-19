@@ -4,7 +4,8 @@ import MapView, { PROVIDER_GOOGLE, Marker } from 'react-native-maps';
 import type { Region } from 'react-native-maps';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MAX_DELIVERY_KM, STORE_LAT, STORE_LNG } from '@/src/lib/maps';
+import { STORE_LAT, STORE_LNG } from '@/src/lib/maps';
+import { useDeliveryZones } from '@/src/context/DeliveryZonesContext';
 import { colors } from '@/src/theme/theme';
 
 type Props = {
@@ -22,6 +23,7 @@ export const AddressMapPicker = forwardRef<MapView, Props>(function AddressMapPi
   mapRef,
 ) {
   const insets = useSafeAreaInsets();
+  const { maxDeliveryKm } = useDeliveryZones();
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -104,7 +106,7 @@ export const AddressMapPicker = forwardRef<MapView, Props>(function AddressMapPi
       <View className="bg-white border-t border-brand-border px-4 pt-3" style={{ paddingBottom: insets.bottom + 12 }}>
         {outOfRange && (
           <Text className="font-lemon text-brand-red mb-2" style={{ fontSize: 12 }}>
-            Fuera del área de cobertura. Máximo {MAX_DELIVERY_KM} km desde el local.
+            Fuera del área de cobertura. Máximo {maxDeliveryKm} km desde el local.
           </Text>
         )}
 

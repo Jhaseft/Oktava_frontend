@@ -5,7 +5,8 @@ import { useAuth } from '@/src/context/AuthContext';
 import { useCart } from '@/src/context/CartContext';
 import { useStoreStatus } from '@/src/context/StoreStatusContext';
 import { consumePendingAddressSelect } from '@/src/lib/pendingAddressSelect';
-import { haversineKm, calcDeliveryFee, STORE_LAT, STORE_LNG, MAX_DELIVERY_KM } from '@/src/lib/maps';
+import { haversineKm, STORE_LAT, STORE_LNG } from '@/src/lib/maps';
+import { useDeliveryZones } from '@/src/context/DeliveryZonesContext';
 import { orderService } from '@/src/services/order.service';
 import { addressService } from '@/src/services/address.service';
 import { paymentService } from '@/src/services/payment.service';
@@ -33,6 +34,7 @@ export function useCheckout() {
   const { token } = useAuth();
   const { items, totalAmount, clearCart } = useCart();
   const { isOpen: storeOpen, message: storeMessage, refresh: refreshStore } = useStoreStatus();
+  const { feeForKm, maxDeliveryKm } = useDeliveryZones();
 
   const [orderType, setOrderType] = useState<OrderType>('PICKUP');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('CASH');
@@ -86,8 +88,8 @@ export function useCheckout() {
     return haversineKm(STORE_LAT, STORE_LNG, selectedAddress.latitude, selectedAddress.longitude);
   }, [orderType, selectedAddress]);
 
-  const outOfRange = orderType === 'DELIVERY' && !!selectedAddress && deliveryKm > MAX_DELIVERY_KM;
-  const deliveryFee = orderType === 'DELIVERY' && selectedAddress && !outOfRange ? calcDeliveryFee(deliveryKm) : 0;
+  const outOfRange = orderType === 'DELIVERY' && !!selectedAddress && deliveryKm > maxDeliveryKm;
+  const deliveryFee = orderType === 'DELIVERY' && selectedAddress && !outOfRange ? feeForKm(deliveryKm) : 0;
   const grandTotal = totalAmount + deliveryFee;
 
   const canPlace =
@@ -168,7 +170,7 @@ export function useCheckout() {
     canPlace,
     placing,
     handlePlace,
-    maxDeliveryKm: MAX_DELIVERY_KM,
+    maxDeliveryKm,
     goToMenu: () => router.push('/(cliente)/menu'),
     goToAddresses: () => router.push('/(cliente)/addresses?from=checkout'),
   };

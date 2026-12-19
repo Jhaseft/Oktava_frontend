@@ -36,3 +36,14 @@ export async function getStoreStatus(): Promise<StoreStatus> {
 export async function getStoreHours(): Promise<BusinessHour[]> {
   return api.get<BusinessHour[]>('/store/hours');
 }
+
+export type DeliveryZone = { id?: number; maxKm: number; cost: number };
+
+/** Rangos de cobro de delivery (público). Fail-soft: [] si falla la red. */
+export async function getDeliveryZones(): Promise<DeliveryZone[]> {
+  try {
+    return await api.get<DeliveryZone[]>('/store/delivery-zones');
+  } catch {
+    return [];
+  }
+}
