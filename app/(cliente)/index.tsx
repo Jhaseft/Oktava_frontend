@@ -1,12 +1,9 @@
-import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { View, ScrollView, RefreshControl, Text, type ImageSourcePropType } from 'react-native';
 import { router } from 'expo-router';
-import { productService } from '@/src/services/product.service';
-import { bannerService } from '@/src/services/banner.service';
+import { useCategoriesQuery, useBannersQuery } from '@/src/hooks/queries';
 import { LoadingState } from '@/src/components/ui/LoadingState';
 import { useCart } from '@/src/context/CartContext';
-import type { Category } from '@/src/types/product.types';
-import type { Banner } from '@/src/types/banner.types';
 import { HomeHeader } from '@/src/components/home/HomeHeader';
 import { PromoCarousel } from '@/src/components/home/PromoCarousel';
 import { StoreStatusBanner } from '@/src/components/home/StoreStatusBanner';
@@ -18,36 +15,25 @@ import { DrawerMenu } from '@/src/components/ui/DrawerMenu';
 export default function HomeScreen() {
   const { totalItems } = useCart();
 
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [banners, setBanners] = useState<Banner[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
+  const categoriesQ = useCategoriesQuery();
+  const bannersQ = useBannersQuery();
+
+  const categories = categoriesQ.data ?? [];
+  const banners = bannersQ.data ?? [];
+  const loading = categoriesQ.isPending || bannersQ.isPending;
+  const refreshing = categoriesQ.isRefetching || bannersQ.isRefetching;
+
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [headerHeight, setHeaderHeight] = useState(0);
-
-  const load = useCallback(async () => {
-    const [cats, bnrs] = await Promise.all([
-      productService.getCategories().catch(() => []),
-      bannerService.getBanners().catch(() => []),
-    ]);
-    setCategories(Array.isArray(cats) ? cats : []);
-    setBanners(Array.isArray(bnrs) ? bnrs : []);
-  }, []);
 
   const bannerImages = useMemo<ImageSourcePropType[]>(
     () => banners.map((b) => ({ uri: b.imageUrl })),
     [banners],
   );
 
-  useEffect(() => {
-    load().finally(() => setLoading(false));
-  }, [load]);
-
   const onRefresh = useCallback(async () => {
-    setRefreshing(true);
-    await load();
-    setRefreshing(false);
-  }, [load]);
+    await Promise.all([categoriesQ.refetch(), bannersQ.refetch()]);
+  }, [categoriesQ, bannersQ]);
 
   if (loading) return <LoadingState message="Cargando..." />;
 

@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useMemo, useState, useCallback } from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '@/src/theme/theme';
-import { productService } from '@/src/services/product.service';
+import { useProductsQuery } from '@/src/hooks/queries';
 import { LoadingState } from '@/src/components/ui/LoadingState';
 import { ProductCard } from '@/src/components/Menu/ProductCard';
 import { ProductDetailModal } from '@/src/components/Menu/ProductDetailModal';
@@ -25,18 +25,11 @@ export default function SearchScreen() {
   const insets = useSafeAreaInsets();
   const { addItem, updateQuantity, items } = useCart();
 
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
+  const productsQ = useProductsQuery();
+  const products = productsQ.data ?? [];
+  const loading = productsQ.isPending;
   const [search, setSearch] = useState('');
   const [detailProduct, setDetailProduct] = useState<Product | null>(null);
-
-  useEffect(() => {
-    productService
-      .getProducts()
-      .then((prods) => setProducts(Array.isArray(prods) ? prods : []))
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
 
   const handleAdd = useCallback(
     (product: Product) => {

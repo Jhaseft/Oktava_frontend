@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FlatList, ViewToken } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import { productService } from '@/src/services/product.service';
 import { useCart } from '@/src/context/CartContext';
+import { useCategoriesQuery, useProductsQuery } from '@/src/hooks/queries';
 import { buildSections, type MenuSection } from '@/src/lib/menuSections';
-import type { Product, Category } from '@/src/types/product.types';
+import type { Product } from '@/src/types/product.types';
 import type { SelectedOptionGroup } from '@/src/types/cart.types';
 
 // Pequeño respiro para que el título quede justo debajo de la barra de filtros.
@@ -15,45 +15,30 @@ export function useMenu() {
   const params = useLocalSearchParams<{ category?: string; ts?: string }>();
   const { addItem, updateQuantity, items, totalItems } = useCart();
 
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // Datos del menú vía React Query (caché en dispositivo + revalidación en bg).
+  const categoriesQ = useCategoriesQuery();
+  const productsQ = useProductsQuery();
+
+  const categories = useMemo(() => categoriesQ.data ?? [], [categoriesQ.data]);
+  const products = useMemo(() => productsQ.data ?? [], [productsQ.data]);
+  const loading = categoriesQ.isPending || productsQ.isPending;
+  const error = categoriesQ.isError || productsQ.isError ? 'Error al cargar el menú' : null;
+  const refreshing = categoriesQ.isRefetching || productsQ.isRefetching;
+
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState('all');
   const [detailProduct, setDetailProduct] = useState<Product | null>(null);
 
   const scrollRef = useRef<FlatList<MenuSection>>(null);
 
-  const load = useCallback(async () => {
-    setError(null);
-    try {
-      const [cats, prods] = await Promise.all([
-        productService.getCategories(),
-        productService.getProducts(),
-      ]);
-      setCategories(Array.isArray(cats) ? cats : []);
-      setProducts(Array.isArray(prods) ? prods : []);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error al cargar el menú');
-    }
-  }, []);
-
-  useEffect(() => {
-    load().finally(() => setLoading(false));
-  }, [load]);
-
   const onRefresh = useCallback(async () => {
-    setRefreshing(true);
-    await load();
-    setRefreshing(false);
-  }, [load]);
+    await Promise.all([categoriesQ.refetch(), productsQ.refetch()]);
+  }, [categoriesQ, productsQ]);
 
   const retry = useCallback(() => {
-    setLoading(true);
-    load().finally(() => setLoading(false));
-  }, [load]);
+    void categoriesQ.refetch();
+    void productsQ.refetch();
+  }, [categoriesQ, productsQ]);
 
   // El buscador filtra por texto; los chips NO filtran (son scroll-spy/navegación).
   const filtered = useMemo(() => {

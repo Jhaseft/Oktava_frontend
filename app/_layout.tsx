@@ -15,6 +15,8 @@ import { DeliveryZonesProvider } from "@/src/context/DeliveryZonesContext";
 import { useNotifications } from "@/src/hooks/useNotifications";
 import { registerPushToken } from "@/src/services/notifications.service";
 import { UpdateGate } from "@/src/components/ui/UpdateGate";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { queryClient, asyncStoragePersister } from "@/src/lib/queryClient";
 
 // Interfaz clara: fondo blanco de navegación (React Navigation) detrás de
 // pantallas y de las zonas transparentes de la tab bar.
@@ -53,6 +55,7 @@ export default function Layout() {
   });
 
   return (
+    <PersistQueryClientProvider client={queryClient} persistOptions={{ persister: asyncStoragePersister }}>
     <AuthProvider>
       <AppInit />
       <OrderProvider>
@@ -75,5 +78,6 @@ export default function Layout() {
       </CartProvider>
       </OrderProvider>
     </AuthProvider>
+    </PersistQueryClientProvider>
   );
 }
