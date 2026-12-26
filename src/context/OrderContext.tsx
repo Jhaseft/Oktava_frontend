@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
+import { AppState } from 'react-native';
 import { orderService } from '@/src/services/order.service';
 import { useAuth } from '@/src/context/AuthContext';
 import type { Order } from '@/src/types/order.types';
@@ -19,7 +20,7 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
   const { token } = useAuth();
   const [allOrders, setAllOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [appActive, setAppActive] = useState(AppState.currentState === 'active');
 
   const fetchOrders = useCallback(async () => {
     if (!token) return;
@@ -33,6 +34,8 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
     await fetchOrders();
   }, [fetchOrders]);
 
+  // Carga inicial y al volver a primer plano. Sin pedidos activos, acá termina:
+  // no se queda pegándole a /orders/my en vacío.
   useEffect(() => {
     if (!token) {
       setAllOrders([]);
@@ -42,13 +45,28 @@ export function OrderProvider({ children }: { children: React.ReactNode }) {
     setIsLoading(true);
     fetchOrders().finally(() => setIsLoading(false));
 
-    timerRef.current = setInterval(fetchOrders, POLL_INTERVAL_MS);
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
+    const sub = AppState.addEventListener('change', (next) => {
+      const active = next === 'active';
+      setAppActive(active);
+      if (active) fetchOrders();
+    });
+    return () => sub.remove();
   }, [token, fetchOrders]);
 
-  const activeOrders = allOrders.filter((o) => ACTIVE_STATUSES.has(o.status));
+  const activeOrders = useMemo(
+    () => allOrders.filter((o) => ACTIVE_STATUSES.has(o.status)),
+    [allOrders],
+  );
+  const hasActiveOrder = activeOrders.length > 0;
+
+  // Polling solo mientras haya un pedido en curso que seguir y la app esté en
+  // primer plano. Al entregarse/cancelarse el último, el intervalo se corta solo;
+  // un pedido nuevo lo arranca vía refresh() desde el checkout.
+  useEffect(() => {
+    if (!token || !hasActiveOrder || !appActive) return;
+    const timer = setInterval(fetchOrders, POLL_INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, [token, hasActiveOrder, appActive, fetchOrders]);
 
   return (
     <OrderContext.Provider value={{ activeOrders, allOrders, isLoading, refresh }}>

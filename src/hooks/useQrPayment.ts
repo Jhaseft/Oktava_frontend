@@ -5,6 +5,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as MediaLibrary from 'expo-media-library';
 import { consumePendingQrPayment } from '@/src/lib/pendingQrPayment';
 import { paymentService, type BanecoQrStatus } from '@/src/services/payment.service';
+import { useOrders } from '@/src/context/OrderContext';
 
 // Estado de la pantalla: además de los 3 del banco, EXPIRED (se agotó el tiempo
 // del lado del cliente) y ERROR (llegamos sin qrId).
@@ -39,6 +40,8 @@ export function useQrPayment() {
   // Marca de tiempo absoluta de vencimiento (reloj real). Así el contador no se
   // congela cuando la app pasa a segundo plano: siempre se recalcula el resto.
   const expiresAtRef = useRef<number>(Date.now() + EXPIRE_SECONDS * 1000);
+
+  const { refresh: refreshOrders } = useOrders();
 
   const goToOrders = useCallback(() => {
     router.navigate({ pathname: '/(cliente)/orders', params: { from: 'checkout' } });
@@ -80,9 +83,10 @@ export function useQrPayment() {
   // Al confirmarse el pago, dejamos ver el éxito un instante y vamos a Pedidos.
   useEffect(() => {
     if (status !== 'PAID') return;
+    refreshOrders();
     const id = setTimeout(goToOrders, 1800);
     return () => clearTimeout(id);
-  }, [status, goToOrders]);
+  }, [status, goToOrders, refreshOrders]);
 
   // Consulta única al banco, disparada por el botón "Confirmar pago".
   const verifyPayment = useCallback(async () => {

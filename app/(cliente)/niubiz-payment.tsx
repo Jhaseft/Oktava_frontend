@@ -11,6 +11,7 @@ import WebView, { type WebViewMessageEvent } from 'react-native-webview';
 import { LinearGradient } from 'expo-linear-gradient';
 import { paymentService } from '@/src/services/payment.service';
 import { useCart } from '@/src/context/CartContext';
+import { useOrders } from '@/src/context/OrderContext';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -114,6 +115,7 @@ function buildNiubizHtml(opts: {
 export default function NiubizPaymentScreen() {
   const params = useLocalSearchParams<RouteParams>();
   const { clearCart } = useCart();
+  const { refresh: refreshOrders } = useOrders();
   const [authorizing, setAuthorizing] = useState(false);
   const webViewRef = useRef(null);
 
@@ -173,6 +175,7 @@ export default function NiubizPaymentScreen() {
 
           if (result.success) {
             clearCart();
+            refreshOrders();
             router.navigate({ pathname: '/(cliente)/orders', params: { from: 'checkout' } });
           } else {
             setAuthorizing(false);
@@ -197,7 +200,7 @@ export default function NiubizPaymentScreen() {
         }
       }
     },
-    [params.orderId, clearCart],
+    [params.orderId, clearCart, refreshOrders],
   );
 
   // ─── Pantalla de espera mientras se autoriza ───────────────────────────────

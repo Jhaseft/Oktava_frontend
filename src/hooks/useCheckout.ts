@@ -4,6 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useAuth } from '@/src/context/AuthContext';
 import { useCart } from '@/src/context/CartContext';
 import { useStoreStatus } from '@/src/context/StoreStatusContext';
+import { useOrders } from '@/src/context/OrderContext';
 import { consumePendingAddressSelect } from '@/src/lib/pendingAddressSelect';
 import { haversineKm, STORE_LAT, STORE_LNG } from '@/src/lib/maps';
 import { useDeliveryZones } from '@/src/context/DeliveryZonesContext';
@@ -34,6 +35,7 @@ export function useCheckout() {
   const { token } = useAuth();
   const { items, totalAmount, clearCart } = useCart();
   const { isOpen: storeOpen, message: storeMessage, refresh: refreshStore } = useStoreStatus();
+  const { refresh: refreshOrders } = useOrders();
   const { feeForKm, maxDeliveryKm } = useDeliveryZones();
 
   const [orderType, setOrderType] = useState<OrderType>('PICKUP');
@@ -128,6 +130,7 @@ export function useCheckout() {
       } else {
         await orderService.createOrder(buildPayload());
         clearCart();
+        refreshOrders();
         goToOrdersAfterCheckout();
       }
     } catch (e: any) {
