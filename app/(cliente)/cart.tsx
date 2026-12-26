@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/src/context/AuthContext';
 import { useCart } from '@/src/context/CartContext';
-import { useStoreStatus } from '@/src/context/StoreStatusContext';
+import { useStoreStatus } from '@/src/hooks/useStoreStatus';
 import { CartItemCard } from '@/src/components/cart/CartItemCard';
 import { colors } from '@/src/theme/theme';
 

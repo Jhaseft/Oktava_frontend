@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { View, Text, ScrollView, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { getStoreHours, BusinessHour } from '@/src/services/store.service';
-import { useStoreStatus } from '@/src/context/StoreStatusContext';
+import { useStoreStatus } from '@/src/hooks/useStoreStatus';
 import { colors, fonts } from '@/src/theme/theme';
 
 // Orden de visualización Lunes→Domingo (dayOfWeek sigue convención JS: 0=Domingo).

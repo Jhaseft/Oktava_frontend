@@ -1,6 +1,20 @@
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, focusManager } from '@tanstack/react-query';
+import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
+
+/**
+ * En React Native no existe el evento `focus` de la ventana, así que conectamos
+ * el `focusManager` de React Query a `AppState`: al volver la app a primer plano,
+ * las queries con `refetchOnWindowFocus: true` (p. ej. el estado de la tienda)
+ * revalidan. El default global sigue en `false`, así que no afecta al resto.
+ */
+focusManager.setEventListener((handleFocus) => {
+  const sub = AppState.addEventListener('change', (state) => {
+    handleFocus(state === 'active');
+  });
+  return () => sub.remove();
+});
 
 /**
  * Cliente de React Query (caché del lado del dispositivo).
