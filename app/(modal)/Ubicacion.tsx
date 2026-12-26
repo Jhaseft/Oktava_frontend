@@ -3,7 +3,7 @@ import { Stack, router } from "expo-router";
 import { View, Text, ScrollView, TouchableOpacity, Linking, Image } from "react-native";
 import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
 import { Ionicons } from "@expo/vector-icons";
-import { useStoreStatus } from "@/src/hooks/useStoreStatus";
+import { useStoreStatus } from "@/src/context/StoreStatusContext";
 import { STORE_LAT, STORE_LNG, hasGoogleMapsKey } from "@/src/lib/maps";
 import { colors, fonts } from "@/src/theme/theme";
 

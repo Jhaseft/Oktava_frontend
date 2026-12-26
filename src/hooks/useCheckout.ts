@@ -3,7 +3,7 @@ import { Alert } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useAuth } from '@/src/context/AuthContext';
 import { useCart } from '@/src/context/CartContext';
-import { useStoreStatus } from '@/src/hooks/useStoreStatus';
+import { useStoreStatus } from '@/src/context/StoreStatusContext';
 import { useOrders } from '@/src/context/OrderContext';
 import { consumePendingAddressSelect } from '@/src/lib/pendingAddressSelect';
 import { haversineKm, STORE_LAT, STORE_LNG } from '@/src/lib/maps';

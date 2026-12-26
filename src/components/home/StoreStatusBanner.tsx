@@ -1,7 +1,7 @@
 import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useStoreStatus } from '@/src/hooks/useStoreStatus';
+import { useStoreStatus } from '@/src/context/StoreStatusContext';
 import { colors } from '@/src/theme/theme';
 
 const DAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
